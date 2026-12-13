@@ -6,13 +6,13 @@
 
 ## 使い方
 ```bash
-npm install
-npm run dev      # 開発サーバー
-npm run build    # Redoc の単体版を public/reference/ に置き、dist/ に静的ファイルを出す
-npm run deploy   # Cloudflare Workers（静的アセット）へ公開（Worker 名 rgsp-site、ドメイン rgsp.renjuportal.com）。wrangler のログインが要る
+pnpm install
+pnpm run dev      # 開発サーバー
+pnpm run build    # Redoc の単体版を public/reference/ に置き、dist/ に静的ファイルを出す
+pnpm run deploy   # Cloudflare Workers（静的アセット）へ公開（Worker 名 rgsp-site、ドメイン rgsp.renjuportal.com）。wrangler のログインが要る
 ```
 
-`main` への push で、Cloudflare Workers Builds が自動でビルドして公開する（`npm run build` → `npx wrangler deploy`）。手元から出すときだけ `npm run deploy` を使う。
+`main` への push で、Cloudflare Workers Builds が自動でビルドして公開する（`pnpm run build` → `pnpm exec wrangler deploy`）。手元から出すときだけ `pnpm run deploy` を使う。
 
 ## 構成
 | 場所 | 内容 |
