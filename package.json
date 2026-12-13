@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "astro dev",
     "build:reference": "cp node_modules/redoc/bundles/redoc.standalone.js public/reference/redoc.standalone.js",
-    "build": "npm run build:reference && astro build",
+    "build": "pnpm run build:reference && astro build",
     "preview": "astro preview",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "pnpm run build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
@@ -17,5 +17,13 @@
   },
   "devDependencies": {
     "wrangler": "4.163.0"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "core-js",
+      "esbuild",
+      "workerd"
+    ]
   }
 }
