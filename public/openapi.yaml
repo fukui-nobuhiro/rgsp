@@ -264,6 +264,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Challenge' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
     get:
       tags: [lobby]
@@ -437,13 +438,20 @@ components:
           type: string
           description: |
             invalid_token / forbidden / not_found / not_your_turn / stale_move / illegal_move /
-            forbidden_point / invalid_action_for_phase / game_over / rate_limited / unsupported_rule / clock_not_allowed / already_queued
+            forbidden_point / invalid_action_for_phase / game_over / rate_limited / unsupported_rule / clock_not_allowed / visibility_not_allowed / already_queued
         detail: { type: string }
 
     Rule:
       type: string
       description: 規則名。未知の規則名（x. で始まる拡張を含む）は、対応していないものとして扱う
       examples: [renju, renju.free, renju.taraguchi10, gomoku, gomoku.swap2]
+
+    Visibility:
+      type: string
+      enum: [private, unlisted, public]
+      description: |
+        `public`=だれでも見られ、一覧に出る。`unlisted`=対局の ID を知っている人が見られ、一覧に出ない。
+        `private`=対局する 2 人だけ（ほかの人には 404）。終局後も変わらない
 
     Color:
       type: string
@@ -561,7 +569,11 @@ components:
         rule: { $ref: '#/components/schemas/Rule' }
         clock: { $ref: '#/components/schemas/ClockConfig' }
         rated: { type: boolean, default: false }
-        visibility: { type: string, enum: [private, unlisted, public], default: public }
+        visibility:
+          allOf: [ { $ref: '#/components/schemas/Visibility' } ]
+          description: |
+            公開範囲。カジュアル（`rated: false`）だけが指定できる。省略は `public`。
+            `rated: true` と一緒に送る（値が `public` でも）、または `meta.visibilities` に無い値は 422 visibility_not_allowed
         color: { type: string, enum: [black, white, random], default: random }
         opponent:
           description: 相手。player_id を指定すると指名、open なら募集、link なら招待リンク
@@ -578,13 +590,16 @@ components:
 
     Challenge:
       type: object
-      required: [id, creator, rule, clock, status]
+      required: [id, creator, rule, clock, visibility, status]
       properties:
         id: { type: string }
         creator: { $ref: '#/components/schemas/PlayerRef' }
         rule: { $ref: '#/components/schemas/Rule' }
         clock: { $ref: '#/components/schemas/ClockConfig' }
         rated: { type: boolean }
+        visibility:
+          allOf: [ { $ref: '#/components/schemas/Visibility' } ]
+          description: 成立した対局の公開範囲
         status: { type: string, enum: [open, accepted, expired, cancelled] }
         expires_at: { type: string, format: date-time }
         invite_url: { type: string, format: uri }
@@ -606,13 +621,13 @@ components:
 
     Game:
       type: object
-      required: [v, id, rule, status, players, moves, turn, phase]
+      required: [v, id, rule, status, visibility, players, moves, turn, phase]
       properties:
         v: { type: integer, const: 1 }
         id: { type: string }
         rule: { $ref: '#/components/schemas/Rule' }
         status: { type: string, enum: [waiting, live, finished] }
-        visibility: { type: string, enum: [private, unlisted, public] }
+        visibility: { $ref: '#/components/schemas/Visibility' }
         rated: { type: boolean }
         clock_config: { $ref: '#/components/schemas/ClockConfig' }
         clock: { $ref: '#/components/schemas/Clock' }
@@ -876,6 +891,10 @@ components:
         limits:
           type: object
           additionalProperties: true
+        visibilities:
+          type: array
+          items: { $ref: '#/components/schemas/Visibility' }
+          description: カジュアルの対局を作るときに選べる公開範囲（`public` を必ず含む）。無ければ選べない（いつも public）
         matchmaking:
           type: object
           description: features.matchmaking が真のとき。相手の選び方はサーバーが決める

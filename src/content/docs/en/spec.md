@@ -141,6 +141,7 @@ A server self-declares at `/.well-known/renju-game-server` on its own domain (JS
     ],
     "custom": { "allowed": true, "max_initial_ms": 3600000, "max_per_move_ms": 600000 }
   },
+  "visibilities": ["public", "unlisted", "private"],
   "terms_url": "https://game.example.com/terms",
   "support": { "url": "https://game.example.com/support", "message": "Please support this server." },
   "conformance": { "level": "play", "suite_version": "0.1.0" },
@@ -151,6 +152,7 @@ A server self-declares at `/.well-known/renju-game-server` on its own domain (JS
 - `conformance` is self-declared. **The "conformant" mark is granted by the directory side** (§12).
 - `GET {api_base}/meta` returns the same information (plus current limits and server time).
 - `support` is an optional donation notice (§13).
+- `visibilities` (optional) lists the visibility values that can be chosen when creating a casual game. If it is absent, visibility cannot be chosen (§6.6).
 
 ### 4.2 Obtaining a token (OAuth 2.0 authorization code + PKCE)
 
@@ -354,7 +356,7 @@ A server MAY also serve the same URL as NDJSON. **SSE is required; NDJSON is opt
 
 #### Lobby style (`features.lobby`)
 
-Create a seek with `POST /challenges`, browse with `GET /challenges`, and accept with `POST /challenges/{id}/accept`. A seek states the rule, the time setting and whether it is rated. When someone accepts, a game is created and the seeker receives `challenge.accepted` and `game.start`.
+Create a seek with `POST /challenges`, browse with `GET /challenges`, and accept with `POST /challenges/{id}/accept`. A seek states the rule, the time setting and whether it is rated. A casual seek can also set its `visibility` (§6.6). When someone accepts, a game is created and the seeker receives `challenge.accepted` and `game.start`.
 
 #### Auto-matching (`features.matchmaking`)
 
@@ -366,6 +368,29 @@ The player joins a queue and the server picks an opponent.
 - A player may hold one ticket at a time (a second one gets `409` `already_queued`). A ticket expires after `meta.matchmaking.ticket_ttl_s` seconds.
 - **How opponents are chosen (rating proximity, waiting time, …) is up to the server.** `meta.matchmaking` publishes `ticket_ttl_s` and the supported pools (`pools`: `rule`, `clock_preset`).
 - Guests cannot join rated queues (`rated: false` only).
+
+### 6.6 Visibility (`visibility`)
+
+Each game states who can see its board and record.
+
+| Value | Who can see it | Listed in `GET /games` |
+|---|---|---|
+| `public` | Anyone | Yes |
+| `unlisted` | Anyone who knows the game ID | No |
+| `private` | The two players only | No |
+
+- **It is set when the game is created**, with `visibility` in `POST /games` or `POST /challenges`. The default is `public`. For a seek, the seeker's value applies. No operation changes it during or after the game, and the same visibility applies after the game ends.
+- **Only casual games (`rated: false`) can choose.** Rated games are always `public` and have no visibility setting. If a request sends `visibility` together with `rated: true` (even with the value `public`), the server MUST reject it with `422` (`visibility_not_allowed`).
+- **The server publishes the values it accepts in `meta.visibilities`**, which always includes `public`. The server MUST reject any other value with `422` (`visibility_not_allowed`) and MUST NOT silently fall back to `public`. If a server has no `meta.visibilities`, visibility cannot be chosen (always `public`).
+- **Players can tell before accepting.** Servers MUST return `visibility` in each seek (`Challenge`) and game (`Game`). Apps SHOULD show it on seeks that are not `public`. The seek itself is listed in `GET /challenges` whatever its `visibility`.
+- **Beware of older servers.** A server that does not know this field ignores it as unknown (§14). Apps SHOULD check `meta.visibilities` before sending it, and check that the returned `visibility` is the one they asked for.
+- **What is closed:** for a `private` game, `GET /games/{id}`, `/stream` and `/record` MUST all return `404` (`not_found`) to anyone but the players (a `403` would reveal that the game exists). Players read it with their own token.
+
+```json
+// POST /challenges
+{ "rule": "renju.free", "clock_preset": "fischer-5m", "rated": false,
+  "visibility": "private", "opponent": { "open": true } }
+```
 
 ---
 
@@ -514,7 +539,7 @@ Errors use `application/problem+json` (RFC 9457).
 - **CORS:** return `Access-Control-Allow-Origin` appropriately so browser apps can use the API (allow `Authorization`). Tokens are sent as Bearer rather than cookies, so servers are not exposed to CSRF.
 - **Prevent token confusion:** a token is accepted only by the server that issued it (`aud` is the server's `api_base`).
 - **Server authority:** colors, move numbers and times claimed by the app are ignored.
-- **Visibility of spectating/records:** each game has `visibility` (`private` / `unlisted` / `public`). The server MUST check it on every API call.
+- **Visibility of spectating/records:** each game has `visibility` (`private` / `unlisted` / `public`; see §6.6). The server MUST check it on every API call.
 - **Bots:** a bot MUST identify itself with `kind: "bot"` and be shown to opponents. A server may forbid bots (`features.bots`). Engines run on the app side (or in a bridge); servers are not required to run third-party executables.
 - **Personal data:** keep personal data minimal, and operators SHOULD publish their policy on age. Display names, ratings and server affiliation may be visible to other apps and spectators. Servers SHOULD provide per-player hiding and deletion (anonymization). Age verification and parental consent mechanisms are not required by the spec (each operator's responsibility).
 

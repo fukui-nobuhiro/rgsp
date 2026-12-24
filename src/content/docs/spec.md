@@ -141,6 +141,7 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
     ],
     "custom": { "allowed": true, "max_initial_ms": 3600000, "max_per_move_ms": 600000 }
   },
+  "visibilities": ["public", "unlisted", "private"],
   "terms_url": "https://game.example.com/terms",
   "support": { "url": "https://game.example.com/support", "message": "このサーバーの運営を支援してください" },
   "conformance": { "level": "play", "suite_version": "0.1.0" },
@@ -151,6 +152,7 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
 - `conformance` は自己申告。**「準拠」の印はディレクトリの側が付ける**（§12）。
 - `GET {api_base}/meta` でも同じ情報（と現在の上限・サーバー時刻）を取れる。
 - `support` は寄付の案内（任意）。§13。
+- `visibilities` は、カジュアルの対局を作るときに選べる公開範囲（任意）。無ければ選べない。§6.6。
 
 ### 4.2 トークンの取得（OAuth 2.0 認可コード＋PKCE）
 
@@ -354,7 +356,7 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 
 #### ロビー式（`features.lobby`）
 
-`POST /challenges` で募集を出し、`GET /challenges` で一覧を見て、`POST /challenges/{id}/accept` で応募する。募集には、規則・時間設定・レート有無を書く。誰かが応募すると対局ができ、募集した側に `challenge.accepted`・`game.start` が届く。
+`POST /challenges` で募集を出し、`GET /challenges` で一覧を見て、`POST /challenges/{id}/accept` で応募する。募集には、規則・時間設定・レート有無を書く。カジュアルの募集では、公開範囲（`visibility`。§6.6）も選べる。誰かが応募すると対局ができ、募集した側に `challenge.accepted`・`game.start` が届く。
 
 #### オートマッチ（`features.matchmaking`）
 
@@ -366,6 +368,29 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 - 同じプレイヤーは、同時に 1 つのチケットだけ持てる（2 つ目は `409` `already_queued`）。チケットは、`meta.matchmaking.ticket_ttl_s` 秒で失効する。
 - **相手の選び方（レーティングの近さ・待ち時間など）は、サーバーが決める。** `meta.matchmaking` に、`ticket_ttl_s` と、対応する組（`pools`: `rule`・`clock_preset`）を公開する。
 - ゲストは、レート戦に入れない（`rated: false` のみ）。
+
+### 6.6 公開範囲（`visibility`）
+
+対局ごとに、だれが盤と棋譜を見られるかを持つ。
+
+| 値 | 見られる人 | 一覧（`GET /games`） |
+|---|---|---|
+| `public` | だれでも | 出る |
+| `unlisted` | 対局の ID を知っている人 | 出ない |
+| `private` | 対局する 2 人だけ | 出ない |
+
+- **決めるのは、対局を作るとき。** `POST /games` と `POST /challenges` の `visibility` で指定する。省略は `public`。募集では、募集した側の値が使われる。対局の途中や終局後に変える操作はなく、終局後も同じ範囲のまま。
+- **選べるのはカジュアル（`rated: false`）だけ。** レート戦はいつも `public` で、公開範囲の設定はない。`rated: true` と `visibility` を一緒に送ったら（値が `public` でも）、サーバーは `422`（`visibility_not_allowed`）で断る（MUST）。
+- **選べる値は、サーバーが `meta.visibilities` で公開する。** `public` は必ず含める。載せていない値は `422`（`visibility_not_allowed`）で断る（MUST）。黙って `public` にしてはならない（MUST NOT）。`meta.visibilities` が無いサーバーでは選べない（いつも `public`）。
+- **応募する前に分かるようにする。** サーバーは、募集（`Challenge`）と対局（`Game`）に `visibility` を入れて返す（MUST）。アプリは、`public` でない募集に、その旨を表示する（SHOULD）。募集そのものは、`visibility` に関係なく `GET /challenges` に並ぶ。
+- **古いサーバーに注意。** この項目を知らないサーバーは、未知のフィールドとして無視する（§14）。アプリは、`meta.visibilities` を確かめてから送り、返ってきた `visibility` が指定どおりかを見る（SHOULD）。
+- **閉じる場所**: `private` の対局は、`GET /games/{id}`・`/stream`・`/record` のどれでも、対局者以外には `404`（`not_found`）を返す（MUST。`403` だと、対局があることが分かる）。対局者は、自分のトークンを付けて読む。
+
+```json
+// POST /challenges
+{ "rule": "renju.free", "clock_preset": "fischer-5m", "rated": false,
+  "visibility": "private", "opponent": { "open": true } }
+```
 
 ---
 
@@ -514,7 +539,7 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 - **CORS**: ブラウザのアプリから使えるように、`Access-Control-Allow-Origin` を適切に返す（`Authorization` を許可）。トークンは Cookie ではなく Bearer で送るので、CSRF の対象にならない。
 - **トークンの混同を防ぐ**: トークンは、発行したサーバーだけが受け付ける（`aud` をサーバーの `api_base` にする）。
 - **サーバー権威**: アプリが申告した色・手数・時刻は無視する。
-- **観戦・棋譜の公開範囲**: 対局ごとに `visibility`（`private` / `unlisted` / `public`）を持つ。サーバーは、API で必ず確認する（MUST）。
+- **観戦・棋譜の公開範囲**: 対局ごとに `visibility`（`private` / `unlisted` / `public`。§6.6）を持つ。サーバーは、API で必ず確認する（MUST）。
 - **Bot**: プレイヤーの `kind: "bot"` を名乗らせ、対局相手に表示する（MUST）。サーバーは、Bot を禁止してもよい（`features.bots`）。エンジンはアプリ側（またはブリッジ）で動かし、サーバーが第三者の実行ファイルを動かすことは求めない。
 - **個人情報**: 個人情報は最小にし、年齢の扱いの方針は運営者が公開する（SHOULD）。表示名・レーティング・所属サーバーは、他のアプリ・観戦者に見えうる。プレイヤー単位の非表示と、削除（匿名化）の手段を提供する（SHOULD）。年齢確認や保護者同意の仕組みは、仕様では求めない（各運営者の責任）。
 
