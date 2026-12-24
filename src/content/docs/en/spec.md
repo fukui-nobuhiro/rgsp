@@ -388,7 +388,7 @@ Each game states who can see its board and record.
 
 ```json
 // POST /challenges
-{ "rule": "renju.free", "clock_preset": "fischer-5m", "rated": false,
+{ "rule": "renju.free", "clock": { "initial_ms": 300000, "increment_ms": 3000 }, "rated": false,
   "visibility": "private", "opponent": { "open": true } }
 ```
 
