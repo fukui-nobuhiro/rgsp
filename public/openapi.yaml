@@ -755,7 +755,10 @@ components:
           required: [type, branch]
           properties:
             type: { const: choose_branch }
-            branch: { type: string, enum: [regular, candidates, indulgence, place_2] }
+            branch:
+              type: string
+              enum: [regular, candidates, indulgence, place_2]
+              description: Taraguchi の系統の `regular`・`candidates` は、`swap_4` で `stay` したあとの `move_5_choice` だけで使える（`swap` したら `move_5_regular` に進む）
         - type: object
           required: [type, points]
           properties:

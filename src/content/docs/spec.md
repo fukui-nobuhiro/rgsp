@@ -459,7 +459,7 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 | `renju.jonsson`・`renju.soosyrv`・`renju.soosyrv5`・`7`・`8`・`10` | `place_3`（26 珠型）→ `swap_3` → `move_4` → `declare_count`（1〜上限）→ `swap_4` → 候補 N |
 | `renju.soosyrv8_indulgence` | `renju.soosyrv8` と同じ。ただし `swap_4` で `indulgence` を選ぶと → `move_5_regular` → `swap_5` → `move_6` → `playing` |
 | `renju.yamasyrv5`・`7`・`8` | `place_3`（26 珠型）→ `declare_count`（1 以上か、宣言しない）→ 宣言したら `renju.yamaguchi` の、しなければ `renju.soosyrv5`・`7`・`8` の `swap_3` から |
-| `renju.taraguchi`・`renju.taraguchi7`・`10` | `move_1`（天元）→ `swap_1` → `move_2`（3×3 内）→ `swap_2` → `move_3`（5×5 内）→ `swap_3` → `move_4`（7×7 内）→ `swap_4` → `move_5_choice` →〔`regular`〕`move_5_regular`（9×9 内）→ `swap_5` → `move_6` → `playing`／〔`candidates`〕候補 5・7・10 |
+| `renju.taraguchi`・`renju.taraguchi7`・`10` | `move_1`（天元）→ `swap_1` → `move_2`（3×3 内）→ `swap_2` → `move_3`（5×5 内）→ `swap_3` → `move_4`（7×7 内）→ `swap_4` →〔`swap`〕`move_5_regular`／〔`stay`〕`move_5_choice` →〔`regular`〕`move_5_regular`／〔`candidates`〕候補 5・7・10。`move_5_regular`（9×9 内）のあとは → `swap_5` → `move_6` → `playing` |
 | `renju.super_taraguchi10` | `renju.taraguchi10` と同じ。範囲は、`move_2` が 5×5 内・`move_3` が 7×7 内・`move_4` と `move_5_regular` が 9×9 内 |
 | `renju.tarannikov` | `move_1`（天元）→ `swap_1` → `move_2`（3×3 内）→ `swap_2` → `move_3`（5×5 内）→ `swap_3` → `move_4`（7×7 内）→ `swap_4` → `move_5_regular`（9×9 内）→ `swap_5` → `move_6` → `playing` |
 | `renju.swap5_free` | `renju.tarannikov` と同じ。範囲の決まりはない |
@@ -489,7 +489,7 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 
 - 開局の間の `turn` は、次に操作する人の、いまの色。置く石の色ではない（`place_3`・`place_2` は、1 人が両方の色を置く）。
 - 開局の範囲の外の着手は `422`（`illegal_move`）、いまのフェーズにないアクションは `422`（`invalid_action_for_phase`）。
-- `swap_4` で `swap` したあとの `move_5_choice` でも、新しく黒になった人は `candidates` を選べる。renju.net の説明は、候補の道でのスワップに触れていない。
+- Taraguchi の系統（`renju.taraguchi`・`renju.taraguchi7`・`renju.taraguchi10`・`renju.super_taraguchi10`）で候補の道を選べるのは、`swap_4` で `stay` したときだけ。`swap` したら `move_5_choice` を飛ばして、すぐ `move_5_regular` に進む。
 
 **候補の数の宣言**
 

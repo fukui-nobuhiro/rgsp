@@ -459,7 +459,7 @@ Each game states who can see its board and record.
 | `renju.jonsson`, `renju.soosyrv`, `renju.soosyrv5`, `7`, `8`, `10` | `place_3` (26 openings) → `swap_3` → `move_4` → `declare_count` (1 to the maximum) → `swap_4` → candidates N |
 | `renju.soosyrv8_indulgence` | Same as `renju.soosyrv8`, but choosing `indulgence` in `swap_4` leads to `move_5_regular` → `swap_5` → `move_6` → `playing` |
 | `renju.yamasyrv5`, `7`, `8` | `place_3` (26 openings) → `declare_count` (1 or more, or no declaration) → from `swap_3` of `renju.yamaguchi` if declared, otherwise from `swap_3` of `renju.soosyrv5`, `7`, `8` |
-| `renju.taraguchi`, `renju.taraguchi7`, `10` | `move_1` (center) → `swap_1` → `move_2` (inside 3×3) → `swap_2` → `move_3` (inside 5×5) → `swap_3` → `move_4` (inside 7×7) → `swap_4` → `move_5_choice` → [`regular`] `move_5_regular` (inside 9×9) → `swap_5` → `move_6` → `playing` / [`candidates`] candidates 5, 7, 10 |
+| `renju.taraguchi`, `renju.taraguchi7`, `10` | `move_1` (center) → `swap_1` → `move_2` (inside 3×3) → `swap_2` → `move_3` (inside 5×5) → `swap_3` → `move_4` (inside 7×7) → `swap_4` → [`swap`] `move_5_regular` / [`stay`] `move_5_choice` → [`regular`] `move_5_regular` / [`candidates`] candidates 5, 7, 10. After `move_5_regular` (inside 9×9) → `swap_5` → `move_6` → `playing` |
 | `renju.super_taraguchi10` | Same as `renju.taraguchi10`, with `move_2` inside 5×5, `move_3` inside 7×7, `move_4` and `move_5_regular` inside 9×9 |
 | `renju.tarannikov` | `move_1` (center) → `swap_1` → `move_2` (inside 3×3) → `swap_2` → `move_3` (inside 5×5) → `swap_3` → `move_4` (inside 7×7) → `swap_4` → `move_5_regular` (inside 9×9) → `swap_5` → `move_6` → `playing` |
 | `renju.swap5_free` | Same as `renju.tarannikov`, with no area limits |
@@ -489,7 +489,7 @@ A move with no area stated may be played anywhere. "Inside N×N" means the squar
 
 - During the opening, `turn` is the current color of the player who acts next, not the color of the stone to place (in `place_3` and `place_2` one player places both colors).
 - A move outside the allowed area gets `422` (`illegal_move`). An action that is not valid in the current phase gets `422` (`invalid_action_for_phase`).
-- In `move_5_choice` after a `swap` in `swap_4`, the new Black may still choose `candidates`. The renju.net description does not mention a swap on the candidates branch.
+- In the Taraguchi family (`renju.taraguchi`, `renju.taraguchi7`, `renju.taraguchi10`, `renju.super_taraguchi10`), the candidates branch is available only after `stay` in `swap_4`. After `swap`, the game skips `move_5_choice` and goes straight to `move_5_regular`.
 
 **Declaring the number of candidates**
 
