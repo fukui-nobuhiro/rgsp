@@ -10,7 +10,7 @@ description: RGSP 公開用 API 仕様書 v0.1（ドラフト）
 | 名前 | RGSP（Renju Game Server Protocol） |
 | 構造 | 連合型。誰でもサーバーを運営でき、アプリはサーバーを選ぶ。アカウント・レーティングはサーバーごと |
 | 通信 | REST ＋ SSE（WebSocket は将来） |
-| 規則 | 必須は `renju.free` と `gomoku`。禁手は着手を拒否 |
+| 規則 | 必須は `renju.free` と `gomoku`。開局の規則は、renju.net の定義に合わせる。禁手は着手を拒否。連珠はパスができ、2 人続けてパスで引き分け |
 | 時計 | 遅延補償なし |
 | 認証 | OAuth 2.0 ＋ PKCE。アプリの登録は不要。個人用トークンは任意。非ブラウザのアプリは `User-Agent` が必須 |
 | ライセンス | 仕様は CC0、実装（適合性テスト・参照実装）は MIT |

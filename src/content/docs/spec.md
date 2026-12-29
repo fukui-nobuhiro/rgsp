@@ -203,9 +203,41 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
 |---|---|
 | `renju` | 黒に三三・四四・長連の禁手。白は 5 連以上で勝ち。開局の指定なし |
 | `renju.free` | `renju` に、初手天元・2 手目 3×3 内・3 手目 5×5 内 |
-| `renju.taraguchi10` | 禁手あり・Taraguchi-10 開局（スワップ 5 回、10 候補手 or 9×9 内） |
+| `renju.<開局>` | `renju` に、開局の決まりを足したもの（下の表） |
 | `gomoku` | 禁手なし・ぴったり 5 連で勝ち |
-| `gomoku.swap2` | `gomoku` に Swap2 開局 |
+| `gomoku.<開局>` | `gomoku` に、開局の決まりを足したもの（下の表） |
+
+**開局の規則**は、renju.net の規則の一覧に合わせる。名前と内容は、同じ ID の規則と同じ。手順は §7.2。
+
+| 規則名 | renju.net の ID | renju.net の名前 | 要点 |
+|---|---|---|---|
+| `renju.classic` | 1 | Classic | 26 珠型・スワップ 1 回・5 手目は 2 候補。RIF の 1996 年の規則の開局 |
+| `renju.taraguchi` | 2 | Taraguchi | スワップしながら 4 手目まで。5 手目は 9×9 内か、5 候補 |
+| `renju.sakata` | 3 | Sakata | 26 珠型のあと、相手が 4・5 手目を置き、スワップ 1 回 |
+| `renju.tarannikov` | 4 | Tarannikov | 1〜5 手目の範囲が決まっていて、1 手ごとにスワップできる |
+| `renju.yamaguchi` | 5 | Yamaguchi | 26 珠型と一緒に、5 手目の候補の数を宣言する |
+| `renju.jonsson` | 6 | Jonsson | Soosyrv-8 と同じ手順で、宣言は 1〜3 |
+| `renju.soosyrv` | 10 | Soosyrv | 同、1〜4 |
+| `renju.soosyrv5` | 18 | Soosyrv-5 | 同、1〜5 |
+| `renju.soosyrv7` | 20 | Soosyrv-7 | 同、1〜7 |
+| `renju.soosyrv8` | 24 | Soosyrv-8 | 26 珠型・スワップ・4 手目と一緒に候補の数（1〜8）を宣言・スワップ |
+| `renju.soosyrv10` | 13 | Soosyrv-10 | 同、1〜10 |
+| `renju.soosyrv8_indulgence` | 23 | Soosyrv-8 (with indulgence) | Soosyrv-8 に、「indulgence」の道を足したもの |
+| `renju.yamasyrv5` | 19 | Yamasyrv-5 | 先に宣言すれば Yamaguchi、しなければ Soosyrv-5 |
+| `renju.yamasyrv7` | 21 | Yamasyrv-7 | 同、しなければ Soosyrv-7 |
+| `renju.yamasyrv8` | 22 | Yamasyrv-8 | 同、しなければ Soosyrv-8 |
+| `renju.taraguchi7` | 16 | Taraguchi-7 | Taraguchi の候補が 7 |
+| `renju.taraguchi10` | 25 | Taraguchi-10 | Taraguchi の候補が 10 |
+| `renju.super_taraguchi10` | 29 | Super Taraguchi-10 | Taraguchi-10 の 2〜4 手目の範囲を、5×5・7×7・9×9 に広げたもの |
+| `renju.super_sakata` | 17 | Super Sakata | Sakata のあと、色を選ぶか、2 石足して相手に選ばせる |
+| `renju.swap5_free` | 27 | Swap-5 free | 1〜5 手目はどこでもよく、1 手ごとにスワップできる |
+| `gomoku.pro` | 7 | Gomoku - Pro | 初手天元・3 手目は 5×5 の外 |
+| `gomoku.swap` | 28 | Gomoku - Swap | 3 石を置き、相手がスワップするか決める |
+| `gomoku.swap2` | 11 | Gomoku - Swap 2 | 3 石を置き、相手が 3 つの道から選ぶ |
+
+- 次の ID は、1 つの規則として対局できないので、規則名を持たない: 8（Rejection。規則を消去法で選ぶ手順）、9 と 15（Experimental。いろいろな規則の総称）、26（連珠と五目並べの混合の大会）。
+- 12（LianHuan）と 14（LianHuan-5）は、説明だけでは手順が 1 通りに決まらない。`renju.lianhuan`・`renju.lianhuan5` の名前だけを予約し、手順が決まるまで使わない。
+- `renju`・`renju.free`・`gomoku` は、renju.net の一覧に対応する ID がない。
 
 - サーバーは、対応する規則を `rules` に列挙する。**`renju.free` と `gomoku` は、準拠のために対応が必須。**
 - `freestyle` という名前は、この仕様では使わない（Gomocup の freestyle は「禁手なし・5 連以上」で、連珠の自由打ちと別物のため）。
@@ -216,15 +248,17 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
 - 盤は 15×15。座標は 1 始まりで、`x` は 1〜15（左から A〜O）、`y` は 1〜15（**上から**）。天元は `(8, 8)`。
 - 色は `black` / `white`（小文字）。黒が 1 手目。
 - 着手: `{ "n": 12, "x": 8, "y": 8, "color": "black", "t_ms": 3200 }`。`t_ms` はその手に使った時間（ミリ秒）。
+- **パス**も 1 手に数える: `{ "n": 12, "pass": true, "color": "white", "t_ms": 1500 }`。`x`・`y` は無い。アプリは、`x`・`y` の無い着手を読めなければならない（MUST）。
+- 石の色は、手数で決まる（奇数は黒、偶数は白）。開局で 1 人が両方の色を置くときも、パスのあとも同じ。
 - 時刻は UTC の ISO 8601（ミリ秒まで）。持ち時間は整数ミリ秒。
 
 **他の形式との変換**
 
-| 形式 | 変換 |
-|---|---|
-| 連珠棋譜文字列（`H8`） | 列 = `x` を A〜O、行 = `16 - y`。`(8,8) → H8` |
-| SGF（`GM[4]`、`SZ[15]`） | `x-1`・`y-1` を `a`〜`o` にする。`(8,8) → hh`（x → y の順） |
-| Gomocup/Piskvork | `(x-1, y-1)`（0 始まり、左上が `0,0`） |
+| 形式 | 変換 | パス |
+|---|---|---|
+| 連珠棋譜文字列（`H8`） | 列 = `x` を A〜O、行 = `16 - y`。`(8,8) → H8` | `pass` |
+| SGF（`GM[4]`、`SZ[15]`） | `x-1`・`y-1` を `a`〜`o` にする。`(8,8) → hh`（x → y の順） | 空の値（`B[]`・`W[]`） |
+| Gomocup/Piskvork | `(x-1, y-1)`（0 始まり、左上が `0,0`） | 表せない（§8） |
 
 ### 5.3 結果
 
@@ -237,7 +271,7 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
 | 黒 / 白 | `timeout` | 相手の時間切れ |
 | 黒 / 白 | `forfeit` | 相手の不戦敗 |
 | 黒 / 白 | `disconnect` | 相手の切断（§7.4） |
-| `draw` | `agreement` / `board_full` | 合意 / 盤面が埋まった |
+| `draw` | `agreement` / `board_full` / `double_pass` | 合意 / 盤面が埋まった / 2 人が続けてパスした（§7.5） |
 | `none` | `aborted` | 無効局（レート対象外） |
 
 ---
@@ -281,7 +315,7 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
   "winner": null }
 ```
 
-- `moves` は着手の列（色は手順から決まる。スワップなど色が変わる規則は、`opening_actions` を併せて渡す）。`candidate` は「この点に打てるか」を調べる任意の点。
+- `moves` は着手の列（色は手順から決まる。スワップなど色が変わる規則は、`opening_actions` を併せて渡す）。パスは `{ "pass": true }` と書く。`candidate` は「この点に打てるか」を調べる任意の点。
 - **禁手点の一覧**（`forbidden_points`）を一括で返す。アプリが盤上に印を出すのに使う。`kind`: `double_three`（三三）、`double_four`（四四）、`overline`（長連）。
 
 ### 6.3 アクション `POST /games/{id}/actions`
@@ -290,7 +324,9 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
 
 ```json
 { "type": "move", "x": 8, "y": 8, "expect_move_number": 12 }
+{ "type": "pass", "expect_move_number": 12 }
 { "type": "swap_decision", "decision": "swap" }
+{ "type": "declare_count", "count": 5 }
 { "type": "choose_color", "color": "black" }
 { "type": "choose_branch", "branch": "candidates" }
 { "type": "submit_candidates", "points": [ { "x": 5, "y": 5 } ] }
@@ -303,7 +339,7 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
 ```
 
 - 応答: `200 { "state": <スナップショット>, "seq": 13 }`。
-- `expect_move_number`: 期待する次の手数。合わなければ `409`（`stale_move`）。着手では付けるのが SHOULD。
+- `expect_move_number`: 期待する次の手数。合わなければ `409`（`stale_move`）。着手とパスでは付けるのが SHOULD。
 - **冪等性**: `Idempotency-Key` ヘッダーを受けたら、同じキーの再送に同じ応答を返す（SHOULD）。
 - どのフェーズでどのアクションが有効かは、§7.2 の表を正とする。
 
@@ -328,8 +364,8 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 | イベント | 内容 |
 |---|---|
 | `game.state` | 全状態（接続直後・再開時） |
-| `move` | 着手（手番・フェーズ・時計を相乗り） |
-| `opening` | 開局の操作（スワップ・候補・色選択・Swap2） |
+| `move` | 着手とパス（手番・フェーズ・時計を相乗り） |
+| `opening` | 開局の操作（スワップ・候補の数の宣言・候補・色選択・Swap2） |
 | `offer` | 引き分け・待ったの申し出と応答 |
 | `presence` | 相手の接続状態（`online` / `offline`） |
 | `game.end` | 終局（結果・レート変動） |
@@ -412,15 +448,65 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 
 ### 7.2 開局フェーズ
 
-詳細な状態遷移は、参照実装と適合性テストで定義する（v0.1 では要点のみ）。
+**開局の流れ**（`26 珠型` は `place_3` のうち、1 手目が天元・2 手目が 3×3 内・3 手目が 5×5 内のもの。`候補 N` は、下の「5 手目の候補」の段）
 
-| 規則 | フェーズの流れ | 有効なアクション |
+| 規則 | フェーズの流れ |
+|---|---|
+| `renju`・`gomoku` | `playing` |
+| `renju.free` | `move_1`（天元）→ `move_2`（3×3 内）→ `move_3`（5×5 内）→ `playing` |
+| `renju.classic` | `place_3`（26 珠型）→ `swap_3` → `move_4` → 候補 2 |
+| `renju.yamaguchi` | `place_3`（26 珠型）→ `declare_count`（1 以上）→ `swap_3` → `move_4` → 候補 N |
+| `renju.jonsson`・`renju.soosyrv`・`renju.soosyrv5`・`7`・`8`・`10` | `place_3`（26 珠型）→ `swap_3` → `move_4` → `declare_count`（1〜上限）→ `swap_4` → 候補 N |
+| `renju.soosyrv8_indulgence` | `renju.soosyrv8` と同じ。ただし `swap_4` で `indulgence` を選ぶと → `move_5_regular` → `swap_5` → `move_6` → `playing` |
+| `renju.yamasyrv5`・`7`・`8` | `place_3`（26 珠型）→ `declare_count`（1 以上か、宣言しない）→ 宣言したら `renju.yamaguchi` の、しなければ `renju.soosyrv5`・`7`・`8` の `swap_3` から |
+| `renju.taraguchi`・`renju.taraguchi7`・`10` | `move_1`（天元）→ `swap_1` → `move_2`（3×3 内）→ `swap_2` → `move_3`（5×5 内）→ `swap_3` → `move_4`（7×7 内）→ `swap_4` →〔`swap`〕`move_5_regular`／〔`stay`〕`move_5_choice` →〔`regular`〕`move_5_regular`／〔`candidates`〕候補 5・7・10。`move_5_regular`（9×9 内）のあとは → `swap_5` → `move_6` → `playing` |
+| `renju.super_taraguchi10` | `renju.taraguchi10` と同じ。範囲は、`move_2` が 5×5 内・`move_3` が 7×7 内・`move_4` と `move_5_regular` が 9×9 内 |
+| `renju.tarannikov` | `move_1`（天元）→ `swap_1` → `move_2`（3×3 内）→ `swap_2` → `move_3`（5×5 内）→ `swap_3` → `move_4`（7×7 内）→ `swap_4` → `move_5_regular`（9×9 内）→ `swap_5` → `move_6` → `playing` |
+| `renju.swap5_free` | `renju.tarannikov` と同じ。範囲の決まりはない |
+| `renju.sakata` | `place_3`（26 珠型）→ `place_2`（4 手目 7×7 内・5 手目 9×9 内）→ `swap_5` → `move_6` → `playing` |
+| `renju.super_sakata` | `place_3`（26 珠型）→ `place_2`（4 手目 7×7 内・5 手目 9×9 内）→ `color_or_place` →〔色を選ぶ〕`playing`／〔`place_2`〕`place_2`（どこでも）→ `color_or_place` → …（色を選ぶまで続く） |
+| `gomoku.pro` | `move_1`（天元）→ `move_2` → `move_3`（5×5 の外）→ `playing` |
+| `gomoku.swap` | `place_3` → `swap_3` → `playing` |
+| `gomoku.swap2` | `place_3` → `swap2_choice` →（`place_2` → `color_choice`）→ `playing` |
+
+範囲の書いていない手は、どこに打ってもよい。「N×N 内」は、天元を中心にした正方形。
+
+**フェーズごとの操作**
+
+| フェーズ | 操作する人 | 有効なアクション |
 |---|---|---|
-| `renju` | `playing` | `move` |
-| `renju.free` | `move_1` → `move_2`（3×3 内）→ `move_3`（5×5 内）→ `playing` | `move` |
-| `renju.taraguchi10` | `move_1` → `swap_1` → `move_2` → `swap_2` → `move_3` → `swap_3` → `move_4` → `swap_4` → `move_5_choice`（通常 or 10 候補）→ … → `swap_5` → `move_6` → `playing` | `move`・`swap_decision`・`choose_branch`・`submit_candidates`・`select_candidate` |
-| `gomoku` | `playing` | `move` |
-| `gomoku.swap2` | `place_3` → `swap2_choice` →（`place_2` → `color_choice`）→ `playing` | `move`・`swap2_choice`・`choose_color` |
+| `move_1`〜`move_6`・`move_5_regular` | その手の色の人 | `move` |
+| `place_3` | 先に始める人（仮の黒） | `move` を 3 回 |
+| `place_2` | その前の `place_3`・`place_2` を置かなかった人 | `move` を 2 回 |
+| `swap_1`〜`swap_5` | 直前に石を置かなかった人 | `swap_decision`（`swap`・`stay`）。`renju.soosyrv8_indulgence` の `swap_4` では `choose_branch`（`indulgence`）も |
+| `declare_count` | 直前に石を置いた人 | `declare_count` |
+| `move_5_choice` | 黒 | `choose_branch`（`regular`・`candidates`） |
+| `candidates_input` | 黒 | `submit_candidates` |
+| `candidate_select` | 白 | `select_candidate` |
+| `color_or_place` | 直前の 2 石を置かなかった人 | `choose_color`、または `choose_branch`（`place_2`） |
+| `swap2_choice` / `color_choice` | 2 番目の人 / 先に始めた人 | `swap2_choice` / `choose_color` |
+| `playing` | 手番の人 | `move`・`pass`（§7.5） |
+
+- 開局の間の `turn` は、次に操作する人の、いまの色。置く石の色ではない（`place_3`・`place_2` は、1 人が両方の色を置く）。
+- 開局の範囲の外の着手は `422`（`illegal_move`）、いまのフェーズにないアクションは `422`（`invalid_action_for_phase`）。
+- Taraguchi の系統（`renju.taraguchi`・`renju.taraguchi7`・`renju.taraguchi10`・`renju.super_taraguchi10`）で候補の道を選べるのは、`swap_4` で `stay` したときだけ。`swap` したら `move_5_choice` を飛ばして、すぐ `move_5_regular` に進む。
+
+**候補の数の宣言**
+
+- `{ "type": "declare_count", "count": 5 }`。範囲は、スナップショットの `candidate_count_range`（`min`・`max`）でサーバーが知らせる。範囲の外は `422`（`illegal_move`）。
+- renju.net の Yamaguchi には、上限の決まりがない。サーバーは `max` を決めてよい（MAY）。
+- Yamasyrv の最初の宣言だけは、`"count": null` で「宣言しない」を選べる。
+
+**5 手目の候補**
+
+- 流れは `candidates_input` → `candidate_select` → `move_6` → `playing`。黒が N 個の点を出し、白が 1 つを選ぶ。選ばれた点が 5 手目の黒石になる。N は、スナップショットの `candidate_count`。
+- 点はちょうど N 個。石のある点・同じ点・**対称な点**は出せない（`422`、`illegal_move`）。対称な点とは、いまの盤面を変えない回転・裏返しで重なる 2 点のこと。
+- N が 1 のときは、出した点がそのまま 5 手目になり、`candidate_select` を飛ばす。
+
+**色を選び直す道**
+
+- **indulgence**: `swap_4` で `{ "type": "choose_branch", "branch": "indulgence" }` を送る。数を宣言した人が黒に替わって、5 手目を 1 つ、好きな点に打つ。頼んだ人は `swap_5` でスワップするか決める。
+- **Super Sakata**: `color_or_place` で `choose_color` を送ると、その色で対局が始まる。`{ "type": "choose_branch", "branch": "place_2" }` を送ると、自分で白・黒の順に 2 石を足し、相手が同じように選ぶ。`place_2` では、五連ができる点には置けない（`422`、`illegal_move`）。
 
 ### 7.3 禁手
 
@@ -429,6 +515,16 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 ### 7.4 切断
 
 サーバーは、SSE 接続の有無と最後の API 呼び出しの時刻から、相手の `presence` を判断する。一定時間（既定 60 秒＋60 秒。`meta` に公開）オフラインが続いたら、相手に `claim_disconnect_win` を許す。
+
+### 7.5 パス
+
+手番の人は、石を置く代わりにパスできる。禁手のある規則（`renju` と `renju.…`）に対応するサーバーは、パスにも対応する（MUST）。
+
+- `{ "type": "pass", "expect_move_number": 12 }` を `POST /games/{id}/actions` に送る。サーバーは、着手と同じ `move` イベントで知らせる（`"pass": true`）。
+- **打てるのは、フェーズが `playing` で、7 手目以降。** それより前と、`gomoku`・`gomoku.…` では `422`（`invalid_action_for_phase`）。
+- **2 人が続けてパスしたら、引き分けで終局**（`winner: "draw"`、`reason: "double_pass"`）。間に着手が入れば、数え直す。
+- パスは 1 手に数える。手数が 1 つ進み、時計・加算・引き分けの申し出・待ったは、着手と同じに扱う。
+- 禁手の点しか残っていない黒も、パスで手番を渡せる。
 
 ---
 
@@ -460,8 +556,8 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 ```
 
 - 各着手に `color` を持たせるのは、スワップで「黒番の人」が入れ替わっても、石の色が一意に残るため。
-- `opening_actions` に、スワップの判断・候補手・Swap2 の選択を残す（一般の棋譜形式では落ちる情報）。
-- 書き出し形式（`format=`）: `json`（正準・MUST）、`text`（連珠表記の空白区切り）・`sgf`・`psq`（Piskvork）は MAY。
+- `opening_actions` に、スワップの判断・候補手・Swap2 の選択を残す（一般の棋譜形式では落ちる情報）。`type` は、アクションの名前と同じ（`submit_candidates` と `select_candidate` だけは、1 件の `candidates` にまとめる）。例: `{ "after_move": 4, "type": "declare_count", "count": 5 }`。
+- 書き出し形式（`format=`）: `json`（正準・MUST）、`text`（連珠表記の空白区切り）・`sgf`・`psq`（Piskvork）は MAY。パスの書き方は §5.2。`psq` はパスを表せないので、パスのある対局の `psq` は `404`（`not_found`）にする。
 - v0.1 では、棋譜に署名はしない。将来、任意の署名欄を足しても互換が壊れないようにする。
 
 ---
@@ -555,7 +651,7 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 
 **適合性テスト**は、次の 3 つからなる。
 
-- **ゴールデンテスト**: 規則判定の入出力（禁手を含む約 700 局面、勝敗、開局の対称、座標・棋譜の変換）を固定データにして、`POST /rules/judge` が同じ答えを返すか確かめる。
+- **ゴールデンテスト**: 規則判定の入出力（禁手を含む約 700 局面、勝敗、開局の手順と対称、パス、座標・棋譜の変換）を固定データにして、`POST /rules/judge` が同じ答えを返すか確かめる。
 - **プロトコルテスト**: テスト用の 2 つのプレイヤーで、対局の作成 → 着手 → SSE の受信（順序・再開）→ 投了・時間切れ・引き分け → 棋譜の書き出し → エラー（`problem+json`・`code`）を実際に通す。
 - **セキュリティ確認**: 認証なしでの非公開対局の読み取り、他人の対局への着手、PKCE なしの認可、`redirect_uri` の不一致を拒否するか。
 
@@ -651,7 +747,7 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 | 名前 | RGSP（Renju Game Server Protocol） |
 | 構造 | 連合型。誰でもサーバーを運営でき、アプリはサーバーを選ぶ。アカウント・レーティングはサーバーごと |
 | 通信 | REST ＋ SSE（NDJSON は任意。WebSocket は将来） |
-| 規則 | 必須は `renju.free` と `gomoku`。禁手は着手を拒否 |
+| 規則 | 必須は `renju.free` と `gomoku`。開局の規則は、renju.net の定義に合わせる。禁手は着手を拒否。連珠はパスができ、2 人続けてパスで引き分け |
 | 時計 | 遅延補償なし |
 | 認証 | OAuth 2.0 ＋ PKCE。アプリの登録は不要。個人用トークンは任意。非ブラウザのアプリは `User-Agent` が必須 |
 | ライセンス | 仕様は CC0、実装（適合性テスト・参照実装）は MIT |
@@ -674,4 +770,4 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 ## 付録: OpenAPI
 
 
-機械可読の定義は [openapi.yaml](/openapi.yaml)（OpenAPI 3.1）。パス 14 本、スキーマ 24 件。YAML の構文とスキーマの参照は検査したが、**実際のサーバーに対しては試していない**。
+機械可読の定義は [openapi.yaml](/openapi.yaml)（OpenAPI 3.1）。パス 16 本、スキーマ 29 件。YAML の構文とスキーマの参照は検査したが、**実際のサーバーに対しては試していない**。

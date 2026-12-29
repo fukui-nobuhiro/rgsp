@@ -10,7 +10,7 @@ description: RGSP Public API Specification v0.1 (Draft)
 | Name | RGSP (Renju Game Server Protocol) |
 | Structure | Federated: anyone can run a server, apps let users choose. Accounts and ratings are per server |
 | Transport | REST + SSE (WebSocket later) |
-| Rules | `renju.free` and `gomoku` are required. Forbidden moves are rejected |
+| Rules | `renju.free` and `gomoku` are required. Opening rules follow the renju.net definitions. Forbidden moves are rejected. Renju games allow passes, and two in a row is a draw |
 | Clock | No lag compensation |
 | Auth | OAuth 2.0 + PKCE; no app registration. Personal tokens are optional. Non-browser apps MUST send a `User-Agent` |
 | License | Spec: CC0. Implementations (conformance suite, reference implementation): MIT |
