@@ -203,9 +203,41 @@ A server may optionally offer a page where a logged-in user can create **a perso
 |---|---|
 | `renju` | Forbidden moves for Black: 3-3, 4-4, overline. White wins with 5 or more. No opening restriction |
 | `renju.free` | `renju` plus: 1st move at center, 2nd move inside 3×3, 3rd move inside 5×5 |
-| `renju.taraguchi10` | Forbidden moves apply; Taraguchi-10 opening (5 swaps, 10 candidate moves or inside 9×9) |
+| `renju.<opening>` | `renju` with an opening rule (table below) |
 | `gomoku` | No forbidden moves; exactly 5 in a row wins |
-| `gomoku.swap2` | `gomoku` with a Swap2 opening |
+| `gomoku.<opening>` | `gomoku` with an opening rule (table below) |
+
+**Opening rules** follow the rule list of renju.net. Each name and definition matches the renju.net rule with the same ID. The procedures are in §7.2.
+
+| Rule | renju.net ID | renju.net name | In short |
+|---|---|---|---|
+| `renju.classic` | 1 | Classic | 26 openings, one swap, two candidates for the 5th move. The opening of the 1996 RIF rules |
+| `renju.taraguchi` | 2 | Taraguchi | Swaps up to the 4th move; the 5th is inside 9×9 or one of 5 candidates |
+| `renju.sakata` | 3 | Sakata | After the 26 openings the opponent places moves 4 and 5, then one swap |
+| `renju.tarannikov` | 4 | Tarannikov | Moves 1–5 have fixed areas, with a swap allowed after each |
+| `renju.yamaguchi` | 5 | Yamaguchi | The number of 5th-move candidates is declared together with the opening |
+| `renju.jonsson` | 6 | Jonsson | Same procedure as Soosyrv-8, declaring 1–3 |
+| `renju.soosyrv` | 10 | Soosyrv | Same, 1–4 |
+| `renju.soosyrv5` | 18 | Soosyrv-5 | Same, 1–5 |
+| `renju.soosyrv7` | 20 | Soosyrv-7 | Same, 1–7 |
+| `renju.soosyrv8` | 24 | Soosyrv-8 | 26 openings, swap, 4th move with a declared number of candidates (1–8), swap |
+| `renju.soosyrv10` | 13 | Soosyrv-10 | Same, 1–10 |
+| `renju.soosyrv8_indulgence` | 23 | Soosyrv-8 (with indulgence) | Soosyrv-8 plus the "indulgence" branch |
+| `renju.yamasyrv5` | 19 | Yamasyrv-5 | Yamaguchi if the first player declares, otherwise Soosyrv-5 |
+| `renju.yamasyrv7` | 21 | Yamasyrv-7 | Same, otherwise Soosyrv-7 |
+| `renju.yamasyrv8` | 22 | Yamasyrv-8 | Same, otherwise Soosyrv-8 |
+| `renju.taraguchi7` | 16 | Taraguchi-7 | Taraguchi with 7 candidates |
+| `renju.taraguchi10` | 25 | Taraguchi-10 | Taraguchi with 10 candidates |
+| `renju.super_taraguchi10` | 29 | Super Taraguchi-10 | Taraguchi-10 with moves 2–4 widened to 5×5, 7×7 and 9×9 |
+| `renju.super_sakata` | 17 | Super Sakata | After Sakata, choose a color or add 2 stones and let the opponent choose |
+| `renju.swap5_free` | 27 | Swap-5 free | Moves 1–5 anywhere, with a swap allowed after each |
+| `gomoku.pro` | 7 | Gomoku - Pro | 1st move at center, 3rd move outside 5×5 |
+| `gomoku.swap` | 28 | Gomoku - Swap | 3 stones are placed, then the opponent may swap |
+| `gomoku.swap2` | 11 | Gomoku - Swap 2 | 3 stones are placed, then the opponent picks one of three options |
+
+- These IDs cannot be played as a single rule and have no rule name: 8 (Rejection, a procedure for choosing a rule by elimination), 9 and 15 (Experimental, umbrella terms for assorted rules), 26 (mixed renju and gomoku events).
+- The descriptions of 12 (LianHuan) and 14 (LianHuan-5) do not settle a single procedure. Only the names `renju.lianhuan` and `renju.lianhuan5` are reserved; they are not used until the procedure is settled.
+- `renju`, `renju.free` and `gomoku` have no corresponding ID in the renju.net list.
 
 - A server lists the rules it supports in `rules`. **Support for `renju.free` and `gomoku` is required for conformance.**
 - The name `freestyle` is not used in this spec (Gomocup's freestyle means "no forbidden moves, 5 or more", which differs from Renju's free opening).
@@ -216,15 +248,17 @@ A server may optionally offer a page where a logged-in user can create **a perso
 - The board is 15×15. Coordinates are 1-based: `x` is 1–15 (A–O from the left), `y` is 1–15 (**from the top**). The center is `(8, 8)`.
 - Colors are `black` / `white` (lowercase). Black plays first.
 - A move: `{ "n": 12, "x": 8, "y": 8, "color": "black", "t_ms": 3200 }`. `t_ms` is the time spent on that move in milliseconds.
+- **A pass** also counts as a move: `{ "n": 12, "pass": true, "color": "white", "t_ms": 1500 }`. It has no `x` or `y`. Apps MUST be able to read moves without `x` and `y`.
+- The color of a stone follows from the move number (odd is black, even is white). This holds when one player places both colors in an opening, and after a pass.
 - Timestamps are UTC ISO 8601 (to milliseconds). Time controls are integer milliseconds.
 
 **Conversion to other formats**
 
-| Format | Conversion |
-|---|---|
-| Renju notation (`H8`) | column = `x` as A–O, row = `16 - y`. `(8,8) → H8` |
-| SGF (`GM[4]`, `SZ[15]`) | `x-1`, `y-1` as letters `a`–`o`. `(8,8) → hh` (x then y) |
-| Gomocup/Piskvork | `(x-1, y-1)` (0-based, top-left is `0,0`) |
+| Format | Conversion | Pass |
+|---|---|---|
+| Renju notation (`H8`) | column = `x` as A–O, row = `16 - y`. `(8,8) → H8` | `pass` |
+| SGF (`GM[4]`, `SZ[15]`) | `x-1`, `y-1` as letters `a`–`o`. `(8,8) → hh` (x then y) | an empty value (`B[]`, `W[]`) |
+| Gomocup/Piskvork | `(x-1, y-1)` (0-based, top-left is `0,0`) | cannot be expressed (§8) |
 
 ### 5.3 Results
 
@@ -237,7 +271,7 @@ Split into `winner` (`black` / `white` / `draw` / `none`) and `reason`.
 | black / white | `timeout` | Opponent ran out of time |
 | black / white | `forfeit` | Opponent forfeited |
 | black / white | `disconnect` | Opponent disconnected (§7.4) |
-| `draw` | `agreement` / `board_full` | Agreed / board full |
+| `draw` | `agreement` / `board_full` / `double_pass` | Agreed / board full / both players passed in a row (§7.5) |
 | `none` | `aborted` | Void game (not rated) |
 
 ---
@@ -281,7 +315,7 @@ The base URL is `api_base`. All bodies are JSON. See [openapi.yaml](/openapi.yam
   "winner": null }
 ```
 
-- `moves` is the move sequence (colors follow from the order; for rules where colors change, such as swaps, also pass `opening_actions`). `candidate` is an optional point to test.
+- `moves` is the move sequence (colors follow from the order; for rules where colors change, such as swaps, also pass `opening_actions`). A pass is written `{ "pass": true }`. `candidate` is an optional point to test.
 - **All forbidden points** (`forbidden_points`) are returned at once, so apps can mark them on the board. `kind`: `double_three`, `double_four`, `overline`.
 
 ### 6.3 Actions `POST /games/{id}/actions`
@@ -290,7 +324,9 @@ The body is discriminated by `type`.
 
 ```json
 { "type": "move", "x": 8, "y": 8, "expect_move_number": 12 }
+{ "type": "pass", "expect_move_number": 12 }
 { "type": "swap_decision", "decision": "swap" }
+{ "type": "declare_count", "count": 5 }
 { "type": "choose_color", "color": "black" }
 { "type": "choose_branch", "branch": "candidates" }
 { "type": "submit_candidates", "points": [ { "x": 5, "y": 5 } ] }
@@ -303,7 +339,7 @@ The body is discriminated by `type`.
 ```
 
 - Response: `200 { "state": <snapshot>, "seq": 13 }`.
-- `expect_move_number`: the expected next move number. A mismatch gives `409` (`stale_move`). SHOULD be sent with moves.
+- `expect_move_number`: the expected next move number. A mismatch gives `409` (`stale_move`). SHOULD be sent with moves and passes.
 - **Idempotency:** on receiving an `Idempotency-Key` header, return the same response for a retry with the same key (SHOULD).
 - Which actions are valid in which phase is defined by the table in §7.2.
 
@@ -328,8 +364,8 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 | Event | Content |
 |---|---|
 | `game.state` | Full state (on connect / resume) |
-| `move` | A move (turn, phase and clock piggybacked) |
-| `opening` | An opening action (swap, candidates, color choice, Swap2) |
+| `move` | A move or a pass (turn, phase and clock piggybacked) |
+| `opening` | An opening action (swap, declared number of candidates, candidates, color choice, Swap2) |
 | `offer` | Draw / takeback offers and responses |
 | `presence` | Opponent connection state (`online` / `offline`) |
 | `game.end` | Game end (result, rating changes) |
@@ -412,15 +448,65 @@ Each game states who can see its board and record.
 
 ### 7.2 Opening phases
 
-Detailed state transitions will be defined by the reference implementation and the conformance suite (v0.1 gives the outline only).
+**Opening flow** (`26 openings` is a `place_3` with move 1 at the center, move 2 inside 3×3 and move 3 inside 5×5. `candidates N` is the stage under "Candidates for the 5th move" below.)
 
-| Rule | Phase flow | Valid actions |
+| Rule | Phase flow |
+|---|---|
+| `renju`, `gomoku` | `playing` |
+| `renju.free` | `move_1` (center) → `move_2` (inside 3×3) → `move_3` (inside 5×5) → `playing` |
+| `renju.classic` | `place_3` (26 openings) → `swap_3` → `move_4` → candidates 2 |
+| `renju.yamaguchi` | `place_3` (26 openings) → `declare_count` (1 or more) → `swap_3` → `move_4` → candidates N |
+| `renju.jonsson`, `renju.soosyrv`, `renju.soosyrv5`, `7`, `8`, `10` | `place_3` (26 openings) → `swap_3` → `move_4` → `declare_count` (1 to the maximum) → `swap_4` → candidates N |
+| `renju.soosyrv8_indulgence` | Same as `renju.soosyrv8`, but choosing `indulgence` in `swap_4` leads to `move_5_regular` → `swap_5` → `move_6` → `playing` |
+| `renju.yamasyrv5`, `7`, `8` | `place_3` (26 openings) → `declare_count` (1 or more, or no declaration) → from `swap_3` of `renju.yamaguchi` if declared, otherwise from `swap_3` of `renju.soosyrv5`, `7`, `8` |
+| `renju.taraguchi`, `renju.taraguchi7`, `10` | `move_1` (center) → `swap_1` → `move_2` (inside 3×3) → `swap_2` → `move_3` (inside 5×5) → `swap_3` → `move_4` (inside 7×7) → `swap_4` → `move_5_choice` → [`regular`] `move_5_regular` (inside 9×9) → `swap_5` → `move_6` → `playing` / [`candidates`] candidates 5, 7, 10 |
+| `renju.super_taraguchi10` | Same as `renju.taraguchi10`, with `move_2` inside 5×5, `move_3` inside 7×7, `move_4` and `move_5_regular` inside 9×9 |
+| `renju.tarannikov` | `move_1` (center) → `swap_1` → `move_2` (inside 3×3) → `swap_2` → `move_3` (inside 5×5) → `swap_3` → `move_4` (inside 7×7) → `swap_4` → `move_5_regular` (inside 9×9) → `swap_5` → `move_6` → `playing` |
+| `renju.swap5_free` | Same as `renju.tarannikov`, with no area limits |
+| `renju.sakata` | `place_3` (26 openings) → `place_2` (move 4 inside 7×7, move 5 inside 9×9) → `swap_5` → `move_6` → `playing` |
+| `renju.super_sakata` | `place_3` (26 openings) → `place_2` (move 4 inside 7×7, move 5 inside 9×9) → `color_or_place` → [choose a color] `playing` / [`place_2`] `place_2` (anywhere) → `color_or_place` → … (until a color is chosen) |
+| `gomoku.pro` | `move_1` (center) → `move_2` → `move_3` (outside 5×5) → `playing` |
+| `gomoku.swap` | `place_3` → `swap_3` → `playing` |
+| `gomoku.swap2` | `place_3` → `swap2_choice` → (`place_2` → `color_choice`) → `playing` |
+
+A move with no area stated may be played anywhere. "Inside N×N" means the square centered on the center point.
+
+**Actions per phase**
+
+| Phase | Who acts | Valid actions |
 |---|---|---|
-| `renju` | `playing` | `move` |
-| `renju.free` | `move_1` → `move_2` (inside 3×3) → `move_3` (inside 5×5) → `playing` | `move` |
-| `renju.taraguchi10` | `move_1` → `swap_1` → `move_2` → `swap_2` → `move_3` → `swap_3` → `move_4` → `swap_4` → `move_5_choice` (normal or 10 candidates) → … → `swap_5` → `move_6` → `playing` | `move`, `swap_decision`, `choose_branch`, `submit_candidates`, `select_candidate` |
-| `gomoku` | `playing` | `move` |
-| `gomoku.swap2` | `place_3` → `swap2_choice` → (`place_2` → `color_choice`) → `playing` | `move`, `swap2_choice`, `choose_color` |
+| `move_1`–`move_6`, `move_5_regular` | The player of that move's color | `move` |
+| `place_3` | The player who starts (tentative Black) | `move`, 3 times |
+| `place_2` | The player who did not place the preceding `place_3` or `place_2` | `move`, 2 times |
+| `swap_1`–`swap_5` | The player who did not place the last stone | `swap_decision` (`swap`, `stay`). In `swap_4` of `renju.soosyrv8_indulgence`, also `choose_branch` (`indulgence`) |
+| `declare_count` | The player who placed the last stone | `declare_count` |
+| `move_5_choice` | Black | `choose_branch` (`regular`, `candidates`) |
+| `candidates_input` | Black | `submit_candidates` |
+| `candidate_select` | White | `select_candidate` |
+| `color_or_place` | The player who did not place the last 2 stones | `choose_color`, or `choose_branch` (`place_2`) |
+| `swap2_choice` / `color_choice` | The second player / the player who started | `swap2_choice` / `choose_color` |
+| `playing` | The player to move | `move`, `pass` (§7.5) |
+
+- During the opening, `turn` is the current color of the player who acts next, not the color of the stone to place (in `place_3` and `place_2` one player places both colors).
+- A move outside the allowed area gets `422` (`illegal_move`). An action that is not valid in the current phase gets `422` (`invalid_action_for_phase`).
+- In `move_5_choice` after a `swap` in `swap_4`, the new Black may still choose `candidates`. The renju.net description does not mention a swap on the candidates branch.
+
+**Declaring the number of candidates**
+
+- `{ "type": "declare_count", "count": 5 }`. The server publishes the range in the snapshot as `candidate_count_range` (`min`, `max`). A value outside it gets `422` (`illegal_move`).
+- renju.net states no upper limit for Yamaguchi. A server MAY set `max`.
+- Only in the first declaration of Yamasyrv, `"count": null` means "no declaration".
+
+**Candidates for the 5th move**
+
+- The flow is `candidates_input` → `candidate_select` → `move_6` → `playing`. Black offers N points and White picks one, which becomes Black's 5th stone. N is `candidate_count` in the snapshot.
+- Exactly N points are required. Occupied points, repeated points and **symmetrical points** are rejected (`422`, `illegal_move`). Two points are symmetrical if a rotation or reflection that leaves the current position unchanged maps one onto the other.
+- If N is 1, the offered point becomes the 5th move at once and `candidate_select` is skipped.
+
+**Branches that reassign colors**
+
+- **Indulgence:** in `swap_4`, send `{ "type": "choose_branch", "branch": "indulgence" }`. The player who declared the number becomes Black and plays a single 5th move anywhere. The player who asked then decides in `swap_5` whether to swap.
+- **Super Sakata:** in `color_or_place`, `choose_color` starts the game with that color. `{ "type": "choose_branch", "branch": "place_2" }` means the same player adds 2 stones, white then black, and the opponent gets the same choice. In `place_2`, a stone that makes five in a row is rejected (`422`, `illegal_move`).
 
 ### 7.3 Forbidden moves
 
@@ -429,6 +515,16 @@ Detailed state transitions will be defined by the reference implementation and t
 ### 7.4 Disconnection
 
 The server judges the opponent's `presence` from the SSE connection and the time of the last API call. If the opponent stays offline for a set time (default 60 s + 60 s; published in `meta`), the player may use `claim_disconnect_win`.
+
+### 7.5 Pass
+
+The player to move may pass instead of placing a stone. A server that supports a rule with forbidden moves (`renju` and `renju.…`) MUST support passes.
+
+- Send `{ "type": "pass", "expect_move_number": 12 }` to `POST /games/{id}/actions`. The server announces it with the same `move` event as a move (`"pass": true`).
+- **A pass is valid in the `playing` phase from move 7 on.** Earlier, and in `gomoku` and `gomoku.…`, it gets `422` (`invalid_action_for_phase`).
+- **If both players pass in a row, the game ends in a draw** (`winner: "draw"`, `reason: "double_pass"`). A move in between resets the count.
+- A pass counts as one move. The move number advances, and the clock, increment, draw offers and takebacks work as they do for a move.
+- Black can also pass when only forbidden points are left.
 
 ---
 
@@ -460,8 +556,8 @@ The server judges the opponent's `presence` from the SSE connection and the time
 ```
 
 - Each move carries `color` so that the stone color stays unambiguous even when the "Black player" changes through a swap.
-- `opening_actions` keeps swap decisions, candidate moves and Swap2 choices (information that common record formats drop).
-- Export formats (`format=`): `json` (canonical, MUST); `text` (space-separated Renju notation), `sgf`, `psq` (Piskvork) are MAY.
+- `opening_actions` keeps swap decisions, candidate moves and Swap2 choices (information that common record formats drop). `type` is the action name, except that `submit_candidates` and `select_candidate` are combined into one `candidates` entry. Example: `{ "after_move": 4, "type": "declare_count", "count": 5 }`.
+- Export formats (`format=`): `json` (canonical, MUST); `text` (space-separated Renju notation), `sgf`, `psq` (Piskvork) are MAY. §5.2 shows how a pass is written. `psq` cannot express a pass, so a `psq` export of a game with a pass gets `404` (`not_found`).
 - In v0.1 records are not signed. An optional signature field may be added later without breaking compatibility.
 
 ---
@@ -555,7 +651,7 @@ The **directory** is a list of conformant servers, managed by the protocol's ste
 
 The **conformance suite** has three parts.
 
-- **Golden tests:** fixed data of rules-judging inputs and outputs (about 700 positions including forbidden moves, winners, opening symmetry, coordinate/record conversion); checks that `POST /rules/judge` returns the same answers.
+- **Golden tests:** fixed data of rules-judging inputs and outputs (about 700 positions including forbidden moves, winners, opening procedures and symmetry, passes, coordinate/record conversion); checks that `POST /rules/judge` returns the same answers.
 - **Protocol tests:** two test players run the real flow: create game → move → receive SSE (order, resume) → resign / timeout / draw → export record → errors (`problem+json`, `code`).
 - **Security checks:** reads of private games without auth, moves in someone else's game, authorization without PKCE, and `redirect_uri` mismatches must be rejected.
 
@@ -651,7 +747,7 @@ In short, Lichess is "one service's API", while RGSP is "**a common spec for man
 | Name | RGSP (Renju Game Server Protocol) |
 | Structure | Federated: anyone can run a server, apps let users choose. Accounts and ratings are per server |
 | Transport | REST + SSE (NDJSON optional; WebSocket later) |
-| Rules | `renju.free` and `gomoku` are required. Forbidden moves are rejected |
+| Rules | `renju.free` and `gomoku` are required. Opening rules follow the renju.net definitions. Forbidden moves are rejected. Renju games allow passes, and two in a row is a draw |
 | Clock | No lag compensation |
 | Auth | OAuth 2.0 + PKCE; no app registration. Personal tokens are optional. Non-browser apps MUST send a `User-Agent` |
 | License | Spec: CC0. Implementations (conformance suite, reference implementation): MIT |
@@ -674,4 +770,4 @@ In short, Lichess is "one service's API", while RGSP is "**a common spec for man
 ## Appendix: OpenAPI
 
 
-The machine-readable definition is [openapi.yaml](/openapi.yaml) (OpenAPI 3.1): 14 paths and 24 schemas. The YAML syntax and schema references were checked, but it has **not been tried against a real server.**
+The machine-readable definition is [openapi.yaml](/openapi.yaml) (OpenAPI 3.1): 16 paths and 29 schemas. The YAML syntax and schema references were checked, but it has **not been tried against a real server.**

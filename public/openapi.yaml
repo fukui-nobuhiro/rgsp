@@ -246,7 +246,11 @@ paths:
               schema: { $ref: '#/components/schemas/Record' }
             text/plain:
               schema: { type: string }
-        '404': { $ref: '#/components/responses/Problem' }
+        '404':
+          description: 対局が無い、または、パスのある対局を psq で求めた
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /challenges:
     post:
@@ -444,7 +448,31 @@ components:
     Rule:
       type: string
       description: 規則名。未知の規則名（x. で始まる拡張を含む）は、対応していないものとして扱う
-      examples: [renju, renju.free, renju.taraguchi10, gomoku, gomoku.swap2]
+      examples: [renju, renju.free, renju.taraguchi10, renju.soosyrv8, renju.yamaguchi, gomoku, gomoku.swap2]
+      x-renjunet-ids:
+        renju.classic: 1
+        renju.taraguchi: 2
+        renju.sakata: 3
+        renju.tarannikov: 4
+        renju.yamaguchi: 5
+        renju.jonsson: 6
+        gomoku.pro: 7
+        renju.soosyrv: 10
+        gomoku.swap2: 11
+        renju.soosyrv10: 13
+        renju.taraguchi7: 16
+        renju.super_sakata: 17
+        renju.soosyrv5: 18
+        renju.yamasyrv5: 19
+        renju.soosyrv7: 20
+        renju.yamasyrv7: 21
+        renju.yamasyrv8: 22
+        renju.soosyrv8_indulgence: 23
+        renju.soosyrv8: 24
+        renju.taraguchi10: 25
+        renju.swap5_free: 27
+        gomoku.swap: 28
+        renju.super_taraguchi10: 29
 
     Visibility:
       type: string
@@ -464,7 +492,29 @@ components:
         x: { type: integer, minimum: 1, maximum: 15, description: 左から A〜O }
         y: { type: integer, minimum: 1, maximum: 15, description: 上から }
 
+    Pass:
+      type: object
+      description: 規則判定に渡す着手の列の中のパス
+      required: [pass]
+      properties:
+        pass: { const: true }
+
     Move:
+      description: 着手かパス。パスには x・y が無く、`pass` が true
+      oneOf:
+        - { $ref: '#/components/schemas/StoneMove' }
+        - { $ref: '#/components/schemas/PassMove' }
+
+    PassMove:
+      type: object
+      required: [n, pass, color]
+      properties:
+        n: { type: integer, minimum: 7 }
+        pass: { const: true }
+        color: { $ref: '#/components/schemas/Color' }
+        t_ms: { type: integer, minimum: 0, description: その手に使った時間（ミリ秒） }
+
+    StoneMove:
       type: object
       required: [n, x, y, color]
       properties:
@@ -481,7 +531,7 @@ components:
         winner: { type: string, enum: [black, white, draw, none] }
         reason:
           type: string
-          enum: [five, resign, timeout, forfeit, disconnect, agreement, board_full, aborted]
+          enum: [five, resign, timeout, forfeit, disconnect, agreement, board_full, double_pass, aborted]
 
     ClockConfig:
       type: object
@@ -644,10 +694,21 @@ components:
           type: string
           description: |
             開局フェーズ。例: move_1 / swap_1 / move_5_choice / candidates_input / candidate_select /
-            place_3 / swap2_choice / place_2 / color_choice / playing
+            place_3 / swap2_choice / place_2 / color_choice / declare_count / color_or_place / playing
         candidates:
           type: array
           items: { $ref: '#/components/schemas/Point' }
+        candidate_count:
+          type: [integer, 'null']
+          minimum: 1
+          description: 5 手目の候補の数。規則か宣言で決まるまでは null
+        candidate_count_range:
+          type: [object, 'null']
+          description: declare_count フェーズで宣言できる数の範囲。ほかのフェーズでは null
+          required: [min, max]
+          properties:
+            min: { type: integer, minimum: 1 }
+            max: { type: integer, minimum: 1 }
         pending_offer:
           type: [object, 'null']
           properties:
@@ -668,6 +729,19 @@ components:
             y: { type: integer, minimum: 1, maximum: 15 }
             expect_move_number: { type: integer, description: 期待する次の手数。合わなければ 409 stale_move }
         - type: object
+          required: [type]
+          properties:
+            type: { const: pass }
+            expect_move_number: { type: integer, description: 期待する次の手数。合わなければ 409 stale_move }
+        - type: object
+          required: [type, count]
+          properties:
+            type: { const: declare_count }
+            count:
+              type: [integer, 'null']
+              minimum: 1
+              description: 5 手目の候補の数。null は「宣言しない」で、Yamasyrv の最初の宣言だけで使える
+        - type: object
           required: [type, decision]
           properties:
             type: { const: swap_decision }
@@ -681,14 +755,16 @@ components:
           required: [type, branch]
           properties:
             type: { const: choose_branch }
-            branch: { type: string, enum: [regular, candidates] }
+            branch: { type: string, enum: [regular, candidates, indulgence, place_2] }
         - type: object
           required: [type, points]
           properties:
             type: { const: submit_candidates }
             points:
               type: array
+              minItems: 1
               items: { $ref: '#/components/schemas/Point' }
+              description: ちょうど `candidate_count` 個。同じ点・対称な点は 422 illegal_move
         - type: object
           required: [type, index]
           properties:
@@ -779,6 +855,10 @@ components:
               after_move: { type: integer }
               type: { type: string }
               decision: { type: string }
+              count: { type: [integer, 'null'], description: type が declare_count のとき }
+              branch: { type: string, description: type が choose_branch のとき }
+              color: { $ref: '#/components/schemas/Color' }
+              route: { type: string, description: type が swap2_choice のとき }
               points:
                 type: array
                 items: { $ref: '#/components/schemas/Point' }
@@ -802,7 +882,10 @@ components:
         rule: { $ref: '#/components/schemas/Rule' }
         moves:
           type: array
-          items: { $ref: '#/components/schemas/Point' }
+          items:
+            oneOf:
+              - { $ref: '#/components/schemas/Point' }
+              - { $ref: '#/components/schemas/Pass' }
         opening_actions:
           type: array
           description: スワップなど色が入れ替わる規則で、棋譜 JSON の opening_actions と同じ形
