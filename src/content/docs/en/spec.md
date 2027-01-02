@@ -129,6 +129,7 @@ A server self-declares at `/.well-known/renju-game-server` on its own domain (JS
   "limits": { "max_concurrent_games_per_player": 3 },
   "matchmaking": {
     "ticket_ttl_s": 120,
+    "bot_after_s": 15,
     "pools": [
       { "rule": "renju.free", "clock_preset": "fischer-5m" },
       { "rule": "renju.free", "clock_preset": "move-60s" }
@@ -404,6 +405,13 @@ The player joins a queue and the server picks an opponent.
 - A player may hold one ticket at a time (a second one gets `409` `already_queued`). A ticket expires after `meta.matchmaking.ticket_ttl_s` seconds.
 - **How opponents are chosen (rating proximity, waiting time, …) is up to the server.** `meta.matchmaking` publishes `ticket_ttl_s` and the supported pools (`pools`: `rule`, `clock_preset`).
 - Guests cannot join rated queues (`rated: false` only).
+
+**Whether to accept bots (`accept_bots`)**
+
+- `POST /matchmaking` may include `"accept_bots": true` (boolean, optional, default `false`). **A server MUST NOT pair a ticket with a bot (`kind: "bot"`) unless the ticket has `accept_bots: true`.** With `true`, the server MAY pair it with a bot; this is not a promise that it will.
+- **People come first.** Even for a ticket with `true`, the server SHOULD pair it with a person when one is available. `meta.matchmaking.bot_after_s` (integer) publishes how many seconds the server looks for a person before pairing with a bot. **A server without this field never pairs with bots in matchmaking** (`accept_bots` is ignored).
+- `bot_after_s` is approximate and may run a few seconds over. A server may also keep looking for a person after it, for example because of its own limits. Apps SHOULD keep showing the waiting screen until the game starts.
+- Apps can tell that the opponent is a bot from `players.*.kind` in the resulting game (§11.3), and whether the game counts for rating from its `rated` (each server decides whether games with bots are rated).
 
 ### 6.6 Visibility (`visibility`)
 
