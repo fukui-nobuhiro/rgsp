@@ -129,6 +129,7 @@ curl https://game.example.com/v1/games/g_01JABCDEF/record?format=json
   "limits": { "max_concurrent_games_per_player": 3 },
   "matchmaking": {
     "ticket_ttl_s": 120,
+    "bot_after_s": 15,
     "pools": [
       { "rule": "renju.free", "clock_preset": "fischer-5m" },
       { "rule": "renju.free", "clock_preset": "move-60s" }
@@ -404,6 +405,13 @@ data: {"v":1,"seq":31,"result":{"winner":"black","reason":"five"},"rating":{"bla
 - 同じプレイヤーは、同時に 1 つのチケットだけ持てる（2 つ目は `409` `already_queued`）。チケットは、`meta.matchmaking.ticket_ttl_s` 秒で失効する。
 - **相手の選び方（レーティングの近さ・待ち時間など）は、サーバーが決める。** `meta.matchmaking` に、`ticket_ttl_s` と、対応する組（`pools`: `rule`・`clock_preset`）を公開する。
 - ゲストは、レート戦に入れない（`rated: false` のみ）。
+
+**ボットと組んでよいか（`accept_bots`）**
+
+- `POST /matchmaking` に、`"accept_bots": true` を足せる（真偽値。任意。省略は `false`）。**`true` でないチケットを、ボット（`kind: "bot"`）と組んではならない（MUST NOT）。** `true` なら、サーバーはボットと組んでもよい（MAY）。必ず組む約束ではない。
+- **人を先にさがす。** サーバーは、`true` のチケットでも、人の相手がいれば人と組む（SHOULD）。ボットと組むまでに人を待つ秒数を、`meta.matchmaking.bot_after_s`（整数）で公開する。**この項目が無いサーバーの相手さがしは、ボットと組まない**（`accept_bots` は無視される）。
+- `bot_after_s` は目安で、数秒おくれることがある。サーバーの上限などで、過ぎても人を待ち続けることもある。アプリは、対局が始まるまで待つ画面を続ける（SHOULD）。
+- 相手がボットかは、成立した対局の `players.*.kind` で分かる（§11.3）。レートに入るかは、対局の `rated` で分かる（ボットとの対局をレートに入れるかは、サーバーが決める）。
 
 ### 6.6 公開範囲（`visibility`）
 

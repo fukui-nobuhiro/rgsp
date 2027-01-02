@@ -317,6 +317,7 @@ paths:
                 rule: { $ref: '#/components/schemas/Rule' }
                 clock_preset: { type: string, description: meta.clocks.presets の id }
                 rated: { type: boolean, default: false }
+                accept_bots: { type: boolean, default: false, description: 'ボット（kind: bot）と組んでもよいか。true でなければ、人とだけ組む' }
       responses:
         '202':
           description: チケット
@@ -986,6 +987,7 @@ components:
           description: features.matchmaking が真のとき。相手の選び方はサーバーが決める
           properties:
             ticket_ttl_s: { type: integer }
+            bot_after_s: { type: integer, description: 'accept_bots が true のチケットが、ボットと組むまでに人を待つ秒数（目安）。無ければ、相手さがしはボットと組まない' }
             pools:
               type: array
               items:
